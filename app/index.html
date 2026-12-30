@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StandBy</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="StandBy">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" data-screen="clock">
+  <section id="clock" class="screen">
+    <div class="drift">
+      <div class="face" id="face-digits">
+        <div id="time"></div>
+        <div id="date"></div>
+      </div>
+      <div class="face" id="face-dial" hidden>
+        <svg id="dial" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+        <div id="month"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="home" class="screen">
+    <div id="row"></div>
+    <div id="dots" aria-hidden="true"></div>
+  </section>
+
+  <section id="spotify" class="screen">
+    <nav id="lists" aria-label="Playlists"></nav>
+    <div id="pane">
+      <form id="search"><input id="q" type="search" placeholder="Search songs" autocomplete="off" enterkeyhint="search" aria-label="Search songs"></form>
+      <div id="tracks"></div>
+    </div>
+  </section>
+
+  <section id="lyrics" class="screen">
+    <div id="wash"></div>
+    <div id="now">
+      <img id="cover" alt="">
+      <div id="title"></div>
+      <div id="artist"></div>
+      <div id="bar"><i></i></div>
+      <div id="controls">
+        <button data-act="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2.4v14H6zM19 5v14L9 12z"/></svg></button>
+        <button data-act="toggle" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path id="ppath" d="M7 4v16l13-8z"/></svg></button>
+        <button data-act="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M15.6 5H18v14h-2.4zM5 5v14l10-7z"/></svg></button>
+      </div>
+    </div>
+    <div id="fall" aria-live="off"></div>
+  </section>
+
+  <section id="settings" class="screen">
+    <div class="sheet">
+      <div class="head"><h1>Settings</h1><button id="done">Done</button></div>
+      <h2>Spotify</h2>
+      <p id="spstate"></p>
+      <div id="connectbox">
+        <ol>
+          <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> and create an app. Tick Web API.</li>
+          <li>Paste this as its Redirect URI:<br><code id="redir"></code> <button id="copy" type="button">Copy</button></li>
+          <li>Paste the app's Client ID here:</li>
+        </ol>
+        <input id="cid" placeholder="Client ID" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Client ID">
+        <button id="connect" class="main">Connect Spotify</button>
+      </div>
+      <button id="disconnect" hidden>Disconnect Spotify</button>
+      <h2>Your own apps</h2>
+      <p>Leave the link empty to run a Shortcut with the same name. A Shortcut can open any app.</p>
+      <div id="myapps"></div>
+      <form id="addapp"><input id="aname" placeholder="Name" maxlength="20" autocomplete="off" aria-label="App name"><input id="alink" placeholder="Link, like twitch://" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="App link"><button>Add</button></form>
+      <h2>Clock colour</h2>
+      <div id="tints"></div>
+      <h2>Night</h2>
+      <label><input type="checkbox" id="night"> Dim red clock from 22:30 to 6:30</label>
+      <p id="awake"></p>
+    </div>
+  </section>
+
+  <button id="handle" aria-label="Open home"><i></i></button>
+  <div id="toast" role="status"></div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

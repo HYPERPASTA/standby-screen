@@ -1,0 +1,24 @@
+name: Build the iPhone app
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: cd native && xcodegen generate
+      - run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project native/StandBy.xcodeproj -scheme StandBy -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath out CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD" 
+      - name: Pack it for installing with your own Apple account
+        run: |
+          mkdir Payload && cp -R out/Build/Products/Release-iphoneos/StandBy.app Payload/
+          codesign -f -s - --entitlements native/group.entitlements Payload/StandBy.app/PlugIns/StandByWidgets.appex
+          codesign -f -s - --entitlements native/group.entitlements Payload/StandBy.app
+          zip -qry StandBy.ipa Payload
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: StandBy, path: "StandBy.ipa\nbuild.log" }
