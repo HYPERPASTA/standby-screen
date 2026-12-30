@@ -1,4 +1,5 @@
-import { source, connected, connect, disconnect, finishSignIn, redirect, lyricsFor, native } from './music.js';
+import { source, player, mode, choose, playSong, onSoundCloud, connected, connect, disconnect, finishSignIn, redirect, lyricsFor, native } from './music.js';
+import { saved, find, remove } from './soundcloud.js';
 const $ = s => document.querySelector(s), app = $('#app');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const pref = (k, v) => v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v);
@@ -83,7 +84,8 @@ function clock() {
 // ---------- home row ----------
 const letter = (c, color = '#fff') => `<text x="66" y="90" text-anchor="middle" font-size="68" font-weight="700" fill="${color}" stroke="none">${c.replace(/[<&]/g, '')}</text>`;
 const ICONS = [
-  ['Spotify', '#3ddc74', '<path d="M28 48q34-12 68 6M32 66q29-9 57 6M36 83q23-7 45 5" stroke="#04210e" stroke-width="8"/>', () => show('spotify')],
+  ['Spotify', '#3ddc74', '<path d="M28 48q34-12 68 6M32 66q29-9 57 6M36 83q23-7 45 5" stroke="#04210e" stroke-width="8"/>', () => { choose(false); show('spotify'); }],
+  ['SoundCloud', '#ff5a1f', '<path d="M44 88h46a14 14 0 000-28 22 22 0 00-42-5 17 17 0 00-4 33z" fill="#fff" stroke="none"/><path d="M28 70v18" stroke="#fff" stroke-width="6"/>', () => { choose(true); show('spotify'); }],
   ['Lyrics', '#ffb35c', '<path d="M34 42h64M34 62h48M34 82h30" stroke="#2c1700" stroke-width="9"/>', () => show('lyrics')],
   ['Clock', '#f4f4f4', '<circle cx="66" cy="66" r="36" stroke="#111" stroke-width="7"/><path d="M66 46v20l14 9" stroke="#111" stroke-width="7"/>', () => show('clock')],
   ['YouTube', '#e8372c', '<path d="M54 44v44l36-22z" fill="#fff" stroke="none"/>', 'youtube://'],
@@ -124,11 +126,11 @@ let listsFor = null, request = 0;
 const mmss = ms => Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0');
 function note(text, label, fn) { const n = el('div', 'note', text); if (label) { const b = el('button', '', label); b.onclick = fn; n.append(b); } return n; }
 async function openSpotify() {
-  const mode = connected() ? 'spotify' : 'demo';
-  if (listsFor === mode) return;
+  const from = mode(); $('#q').placeholder = from === 'sc' ? 'Search SoundCloud, or paste a link' : 'Search songs';
+  if (listsFor === from) return;
   $('#lists').replaceChildren(); $('#tracks').replaceChildren(note('Loading…'));
   try {
-    const lists = await source().lists(); listsFor = mode;
+    const lists = await source().lists(); if (from !== mode()) return; listsFor = from;
     lists.forEach((l, i) => { const b = el('button', '', l.name); b.onclick = () => openList(l, b); $('#lists').append(b); if (!i) openList(l, b); });
   } catch (e) { $('#tracks').replaceChildren(note(e.message || 'No connection.', 'Try again', openSpotify)); }
 }
@@ -141,27 +143,36 @@ async function fill(load, list) {
   try {
     const songs = await load(); if (mine !== request) return;
     box.replaceChildren();
-    if (!connected()) box.append(note('These songs are silent and only show how it looks.', 'Connect Spotify', () => show('settings')));
-    if (!songs.length) box.append(note('No songs here.'));
+    if (mode() === 'demo') box.append(note('These songs are silent and only show how it looks.', 'Connect Spotify', () => show('settings')));
+    if (!songs.length) box.append(note(mode() === 'sc' ? 'Search for a song above, open it, and tap Add. It is saved here.' : 'No songs here.'));
     for (const t of songs) {
       const b = el('button', 'track' + (now?.track.uri === t.uri ? ' on' : '')), img = el('img'), d = el('div'); b.dataset.uri = t.uri;
       img.alt = ''; img.loading = 'lazy'; if (t.thumb) img.src = t.thumb;
-      d.append(el('b', '', t.title), el('span', '', t.artist)); b.append(img, d, el('time', '', mmss(t.ms)));
+      d.append(el('b', '', t.title), el('span', '', t.artist)); b.append(img, d, el('time', '', t.ms ? mmss(t.ms) : ''));
       b.onclick = () => play(t, list, songs); box.append(b);
     }
   } catch (e) { if (mine === request) box.replaceChildren(note(e.message || 'No connection.', 'Try again', () => fill(load, list))); }
 }
 async function play(t, list, songs) {
   try {
-    await source().play(t, list, songs);
+    if (mode() === 'sc') toast('Loading from SoundCloud…');
+    await playSong(t, list, songs); app.classList.toggle('sc', onSoundCloud());
     setNow({ track: t, playing: true, pos: 0 }); show('lyrics'); poll(1200);
   } catch (e) { toast(e.message, e.open); }
 }
 $('#search').onsubmit = e => {
   e.preventDefault(); const q = $('#q').value.trim(); $('#q').blur(); setTimeout(fit, 50); if (!q) return;
+  if (mode() === 'sc') return addSong(q);
   for (const b of $('#lists').children) b.classList.remove('on');
   fill(() => source().search(q), null);
 };
+async function addSong(text) {
+  try {
+    const item = await find(text, native); if (!item) return;
+    $('#q').value = ''; listsFor = null; await openSpotify(); toast(item.title + ' is added.');
+  } catch (e) { toast(e.message || String(e)); }
+}
+addEventListener('scchange', () => onSoundCloud() && poll(0));
 $('#q').addEventListener('blur', () => setTimeout(fit, 50));
 
 // ---------- what is playing ----------
@@ -197,7 +208,7 @@ async function update() {
   let wait = 3500;
   const asked = Date.now();
   try {
-    const s = await source().state();
+    const s = await player().state();
     if (s?.playing) { s.pos += (Date.now() - asked) / 2; wait = Math.min(wait, Math.max(700, s.track.ms - s.pos + 400)); } else wait = 6000;
     setNow(s);
   } catch { wait = 10000; }
@@ -207,8 +218,8 @@ async function update() {
 async function act(a) {
   if (!now) return show('spotify');
   try {
-    if (a === 'toggle') { const was = now.playing; await source().toggle(was); setNow({ ...now, pos: position(), playing: !was }); }
-    else await source()[a]();
+    if (a === 'toggle') { const was = now.playing; await player().toggle(was); setNow({ ...now, pos: position(), playing: !was }); }
+    else await player()[a]();
     poll(a === 'toggle' ? 1200 : connected() ? 500 : 0);
   } catch (e) { toast(e.message, e.status === 404); }
 }
@@ -233,11 +244,12 @@ function drop(text, msg) {
 }
 function tick() {
   if (app.dataset.screen !== 'lyrics') return;
-  const p = position(); $('#bar i').style.transform = `scaleX(${now ? p / now.track.ms : 0})`;
+  const p = position(); $('#bar i').style.transform = `scaleX(${now?.track.ms ? p / now.track.ms : 0})`;
   const say = t => { if (lineIndex !== t) { lineIndex = t; $('#fall').replaceChildren(); drop(t, true); } };
-  if (!now) return say('Flick up and choose a song in Spotify.');
+  if (!now) return say('Flick up and choose a song.');
   if (lines === null) return;
   if (lines === 'error') return say('Lyrics could not be loaded. Trying again soon.');
+  if (now.track.preview) return say('SoundCloud only gives a short preview of this song.');
   if (!lines.length) return say('No timed lyrics for this song.');
   let i = -1; while (i + 1 < lines.length && lines[i + 1].t <= p + 250) i++;
   if (i === lineIndex) return;
@@ -249,12 +261,16 @@ function tick() {
 
 // ---------- settings ----------
 function drawSettings() {
-  const on = connected(); drawApps();
+  const on = connected(); drawApps(); drawSaved();
   $('#spstate').textContent = on ? 'Connected.' : 'Not connected. You need Spotify Premium.';
   $('#connectbox').hidden = on; $('#disconnect').hidden = !on;
   $('#redir').textContent = redirect(); $('#cid').value = pref('sp_client') || ''; $('#night').checked = pref('night') !== 'off';
   $('#tints').replaceChildren(...TINTS.map((c, i) => { const b = el('button', c === (pref('tint') || TINTS[0]) ? 'on' : ''); b.style.setProperty('--c', c);
     b.setAttribute('aria-label', 'Colour ' + (i + 1)); b.onclick = () => { tint(c); drawSettings(); }; return b; }));
+}
+function drawSaved() {
+  $('#scsaved').replaceChildren(...saved().map(s => { const d = el('div', 'own', s.title), b = el('button', '', 'Remove');
+    b.onclick = () => { remove(s.url); listsFor = null; drawSaved(); }; d.append(b); return d; }));
 }
 function drawApps() {
   $('#myapps').replaceChildren(...mine().map((a, i) => { const d = el('div', 'own', a.name), b = el('button', '', 'Remove');

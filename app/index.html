@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>StandBy</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://soundcloud.com; frame-src https://w.soundcloud.com">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -48,6 +48,7 @@
     <div id="wash"></div>
     <div id="now">
       <img id="cover" alt="">
+      <iframe id="scframe" title="SoundCloud player" allow="autoplay"></iframe>
       <div id="title"></div>
       <div id="artist"></div>
       <div id="bar"><i></i></div>
@@ -75,6 +76,9 @@
         <button id="connect" class="main">Connect Spotify</button>
       </div>
       <button id="disconnect" hidden>Disconnect Spotify</button>
+      <h2>SoundCloud</h2>
+      <p>Free, no account needed. Tap SoundCloud on the home screen, search, open a song or playlist and tap Add.</p>
+      <div id="scsaved"></div>
       <h2>Your own apps</h2>
       <p>Leave the link empty to run a Shortcut with the same name. A Shortcut can open any app.</p>
       <div id="myapps"></div>

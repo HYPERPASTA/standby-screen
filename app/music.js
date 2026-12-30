@@ -1,4 +1,5 @@
-// Where songs come from: the user's Spotify, or three try-out songs when it is not connected.
+import { soundcloud, hush, lyricsOf } from './soundcloud.js';
+// Where songs come from: SoundCloud, the user's Spotify, or three try-out songs when it is not connected.
 const API = 'https://api.spotify.com/v1', ACC = 'https://accounts.spotify.com';
 const SCOPES = 'user-read-playback-state user-modify-playback-state user-library-read playlist-read-private playlist-read-collaborative user-read-recently-played';
 const store = localStorage;
@@ -120,7 +121,18 @@ const demo = {
   next: async () => dset(d.i + 1, 0, true),
   prev: async () => dset(dpos() > 3000 ? d.i : d.i - 1, 0, true),
 };
-export const source = () => connected() ? spotify : demo;
+const other = () => connected() ? spotify : demo;
+let browsing = store.getItem('from') === 'sc', heard = false;   // what the list shows, and what is playing
+export const choose = sc => { browsing = sc; store.setItem('from', sc ? 'sc' : 'sp'); };
+export const mode = () => browsing ? 'sc' : connected() ? 'spotify' : 'demo';
+export const source = () => browsing ? soundcloud : other();
+export const player = () => heard ? soundcloud : other();
+export const onSoundCloud = () => heard;
+export async function playSong(t, list, all) {
+  if (browsing && !heard && connected()) spotify.state().then(s => s?.playing && spotify.toggle(true)).catch(() => {});
+  if (!browsing) hush();
+  await source().play(t, list, all); heard = browsing;
+}
 
 // Timed lyrics from lrclib.net
 export function parseLrc(text) {
@@ -146,8 +158,8 @@ export async function lyricsFor(t) {
     return r.json();
   };
   const secs = Math.round(t.ms / 1000);
-  let hit = await get('get', { track_name: t.title, artist_name: t.first, album_name: t.album, duration: secs });
-  if (!hit?.syncedLyrics) {
+  let hit = t.sc ? await lyricsOf(t, get) : await get('get', { track_name: t.title, artist_name: t.first, album_name: t.album, duration: secs });
+  if (!t.sc && !hit?.syncedLyrics) {
     const name = t.title.replace(/\s*[-(\[].*(remaster|feat|with|version|edit).*$/i, '');
     hit = (await get('search', { track_name: name, artist_name: t.first }) || []).filter(x => x.syncedLyrics && Math.abs(x.duration - secs) <= 3)
       .sort((a, b) => Math.abs(a.duration - secs) - Math.abs(b.duration - secs))[0];

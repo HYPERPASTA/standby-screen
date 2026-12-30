@@ -24,6 +24,7 @@ struct Screen: UIViewRepresentable {
         c.setURLSchemeHandler(context.coordinator, forURLScheme: "standby")
         c.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "native")
         c.userContentController.addUserScript(WKUserScript(source: "window.nativeConnected=\(Spotify.shared.connected)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        c.allowsInlineMediaPlayback = true; c.mediaTypesRequiringUserActionForPlayback = []   // SoundCloud's player
         let w = WKWebView(frame: .zero, configuration: c)
         w.isOpaque = false; w.backgroundColor = .black; w.scrollView.contentInsetAdjustmentBehavior = .never; w.scrollView.bounces = false
         w.navigationDelegate = context.coordinator; w.uiDelegate = context.coordinator
@@ -54,6 +55,7 @@ final class Bridge: NSObject, WKURLSchemeHandler, WKScriptMessageHandlerWithRepl
                 switch b["do"] as? String {
                 case "token": replyHandler(try await Spotify.shared.token(fresh: b["fresh"] as? Bool ?? false), nil)
                 case "connect": try await Spotify.shared.connect(b["id"] as? String ?? ""); await Engine.shared.refresh(); replyHandler(true, nil)
+                case "browse": replyHandler(await Browse.pick(b["q"] as? String ?? ""), nil)
                 case "disconnect": Spotify.shared.disconnect(); await Engine.shared.refresh(); replyHandler(true, nil)
                 default: replyHandler(nil, "no")
                 }
@@ -62,6 +64,7 @@ final class Bridge: NSObject, WKURLSchemeHandler, WKScriptMessageHandlerWithRepl
     }
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = a.request.url, url.scheme != "standby" else { return .allow }
+        if let frame = a.targetFrame, !frame.isMainFrame { return ["https", "about"].contains(url.scheme ?? "") ? .allow : .cancel }   // SoundCloud's player
         _ = await UIApplication.shared.open(url)   // other apps and web pages open outside
         return .cancel
     }

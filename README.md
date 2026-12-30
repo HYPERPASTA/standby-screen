@@ -18,6 +18,10 @@ A bedside screen for the iPhone: a big clock, sideways app icons, and Spotify ly
 - **Lyrics**: timed lyrics open by themselves when a song starts.
 - **StandBy widgets** (iPhone app only): "Falling lyrics" and "Pick a song" for Apple's own StandBy screen.
 
+## SoundCloud
+
+Works without an account or key. Tap SoundCloud on the home screen, search, open a song or playlist and tap **Add this to StandBy**. You can also paste a link into the search field. Songs play in SoundCloud's own player, with timed lyrics from lrclib.net when the song is found there. Some big-label songs are only a 30-second preview or are blocked by SoundCloud. The StandBy widgets follow Spotify only.
+
 ## What you need
 
 - An iPhone with iOS 17 or newer. The web version needs iOS 18.4 or newer to keep the screen on.

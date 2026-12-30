@@ -7,7 +7,7 @@ html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;oversc
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--tint);outline-offset:3px}
-#app{position:fixed;left:0;top:0;width:var(--w,100vw);height:var(--h,100vh);overflow:hidden;background:#000}
+#app{position:fixed;left:0;top:0;width:var(--w,100vw);height:var(--h,100vh);overflow:hidden;overflow:clip;background:#000}
 /* Phone held sideways while rotation lock is on: turn the picture ourselves. */
 #app.turned{transform-origin:0 0;transform:translateX(var(--h)) rotate(90deg);
  --sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
@@ -107,3 +107,8 @@ label{display:flex;gap:10px;align-items:center;min-height:44px}label input{width
 @media (prefers-reduced-motion:reduce){.screen,.line{transition:opacity .3s!important}}
 #addapp{display:flex;gap:10px;flex-wrap:wrap}#addapp input{flex:1 1 150px;min-width:0;height:46px;border:0;border-radius:12px;background:#1f1f1f;padding:0 14px;font-size:16px;-webkit-user-select:text;user-select:text}
 #addapp button,.own button{color:var(--tint);font-weight:700;padding:10px}.own{display:flex;justify-content:space-between;align-items:center}
+
+/* SoundCloud's own player takes the place of the cover */
+#scframe{display:none;border:0;width:min(100%,calc(var(--h)*.45));aspect-ratio:1;border-radius:14px;background:#1f1f1f}
+#app.sc #scframe{display:block}#app.sc #cover{display:none}
+.unseen{position:fixed;left:-600px;top:0;width:300px;height:300px;border:0;visibility:hidden}
