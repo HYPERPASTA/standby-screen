@@ -1,0 +1,28 @@
+# Builds the same app as .github/workflows/build.yml. Started by hand, to save free minutes.
+workflows:
+  iphone-app:
+    name: Build the iPhone app
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      xcode: latest
+    scripts:
+      - name: Make the Xcode project
+        script: |
+          command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          cd native && xcodegen generate
+      - name: Build
+        script: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project native/StandBy.xcodeproj -scheme StandBy -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath out CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD"
+      - name: Pack it for installing with your own Apple account
+        script: |
+          set -e
+          mkdir Payload && cp -R out/Build/Products/Release-iphoneos/StandBy.app Payload/
+          codesign -f -s - --entitlements native/group.entitlements Payload/StandBy.app/PlugIns/StandByWidgets.appex
+          codesign -f -s - --entitlements native/group.entitlements Payload/StandBy.app
+          zip -qry StandBy.ipa Payload
+    artifacts:
+      - StandBy.ipa
+      - build.log
