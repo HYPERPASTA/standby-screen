@@ -28,13 +28,18 @@ struct Snapshot: Codable {
 struct Falling: Codable, Hashable, Identifiable { var id: Int; var text: String }
 
 enum Box {
-    static let base = "group.standby.screen"
+    static let base = "group.standbyshared"
     static let folder: URL? = {
-        // Installers that re-sign the app may rename the group and list the new name here.
-        let renamed = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? []
-        for g in renamed + [base] { if let u = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: g) { return u } }
+        for g in granted + [base] { if let u = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: g) { return u } }
         return nil
     }()
+    /// The installer adds the Apple team to the group's name. The profile it puts in the app says what the name became.
+    private static var granted: [String] {
+        guard let u = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"), let d = try? Data(contentsOf: u) else { return [] }
+        let text = String(decoding: d, as: UTF8.self)
+        guard let key = text.range(of: "application-groups</key>"), let end = text.range(of: "</array>", range: key.upperBound..<text.endIndex) else { return [] }
+        return text[key.upperBound..<end.lowerBound].components(separatedBy: "<string>").dropFirst().compactMap { $0.components(separatedBy: "</string>").first }.filter { $0.hasPrefix(base) }
+    }
     static func load() -> Snapshot {
         guard let u = folder?.appendingPathComponent("now.json"), let d = try? Data(contentsOf: u), let s = try? JSONDecoder().decode(Snapshot.self, from: d) else { return Snapshot() }
         return s
