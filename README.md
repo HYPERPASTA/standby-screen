@@ -53,7 +53,7 @@ On a Mac, install [XcodeGen](https://github.com/yonaskolb/XcodeGen), run `xcodeg
 
 ## Privacy
 
-There is no server and no tracking. Your Spotify sign-in stays on your phone. To find lyrics, the song's title, artist, album and length are sent to [LRCLIB](https://lrclib.net).
+This project has no server and no tracking of its own. SoundCloud's player and website load from SoundCloud, under its privacy policy. Your Spotify sign-in stays on your phone. To find lyrics, the song's title, artist, album and length are sent to [LRCLIB](https://lrclib.net).
 
 ## Good to know
 
