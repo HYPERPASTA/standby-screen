@@ -1,0 +1,6 @@
+native/StandBy.xcodeproj/
+native/*/Info.plist
+out/
+Payload/
+*.ipa
+open-on-iphone.png
