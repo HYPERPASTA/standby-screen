@@ -60,3 +60,7 @@ This project has no server and no tracking of its own. SoundCloud's player and w
 - An app cannot replace Apple's StandBy. The widgets appear inside it, and the full version opens like any other app.
 - Not every song has timed lyrics.
 - This project is not connected to Apple or Spotify. It was made with the help of Claude.
+
+## Licence
+
+[MIT](LICENSE)
