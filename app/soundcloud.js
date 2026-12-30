@@ -110,19 +110,3 @@ export const soundcloud = {
   prev: async () => { if (where() > 3000) { main.send('seekTo', 0); pos = 0; at = Date.now(); } else if (queue.length) await step(-1); else main.send('prev'); },
 };
 export function hush() { if (main && playing) main.send('pause'); }
-
-// ---------- which song is it? Uploads are often called "Artist - Title (Official Audio)" ----------
-const plain = s => (s || '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const tidy = s => s.replace(/[([][^)\]]*[)\]]/g, ' ').replace(/\b(official|prod\.? by|free (dl|download))\b.*$/i, '').replace(/\s+/g, ' ').trim();
-/** Lyrics of the same song: the artist's name must be in the upload and the length must match. Better none than wrong ones. */
-export async function lyricsOf(t, get) {
-  if (t.preview) return null;
-  const [a, ...rest] = tidy(t.title).split(/\s+[-–—]\s+/), name = rest.length ? rest.join(' ') : a, artist = rest.length ? a : t.first;
-  const all = ` ${plain(t.title)} ${plain(t.artist)} ${plain(t.first)} `, secs = t.ms / 1000, wanted = plain(name);
-  const fits = x => x.syncedLyrics && Math.abs(x.duration - secs) <= 3 && all.includes(` ${plain(x.artistName).split(' feat ')[0]} `) && (n => n && (n.includes(wanted) || ` ${plain(t.title)} `.includes(` ${n} `)))(plain(tidy(x.trackName)));
-  for (const q of [{ track_name: name, artist_name: artist }, { q: rest.length ? artist + ' ' + name : name + ' ' + t.first }]) {
-    const hit = (await get('search', q) || []).filter(fits).sort((x, y) => Math.abs(x.duration - secs) - Math.abs(y.duration - secs))[0];
-    if (hit) return hit;
-  }
-  return null;
-}

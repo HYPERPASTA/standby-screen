@@ -200,6 +200,7 @@ async function loadLyrics(t) {
   let got; try { got = await lyricsFor(t); } catch { got = 'error'; }
   if (now?.track.id !== t.id) return;
   lines = got; lineIndex = -2; tick();
+  if (got.guessed) $('#artist').textContent = t.artist + ' · lyrics timed by guess';
   if (got === 'error') setTimeout(() => now?.track.id === t.id && lines === 'error' && loadLyrics(t), 45000);
 }
 function poll(delay) { clearTimeout(pollTimer); pollTimer = setTimeout(update, delay); }
@@ -250,7 +251,7 @@ function tick() {
   if (lines === null) return;
   if (lines === 'error') return say('Lyrics could not be loaded. Trying again soon.');
   if (now.track.preview) return say('SoundCloud only gives a short preview of this song.');
-  if (!lines.length) return say('No timed lyrics for this song.');
+  if (!lines.length) return say('Nobody has written down the lyrics of this song yet.');
   let i = -1; while (i + 1 < lines.length && lines[i + 1].t <= p + 250) i++;
   if (i === lineIndex) return;
   const step = i === lineIndex + 1 && lineIndex >= -1; lineIndex = i;

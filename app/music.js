@@ -1,4 +1,5 @@
-import { soundcloud, hush, lyricsOf } from './soundcloud.js';
+import { soundcloud, hush } from './soundcloud.js';
+import { findLyrics, parseLrc } from './lyrics.js';
 // Where songs come from: SoundCloud, the user's Spotify, or three try-out songs when it is not connected.
 const API = 'https://api.spotify.com/v1', ACC = 'https://accounts.spotify.com';
 const SCOPES = 'user-read-playback-state user-modify-playback-state user-library-read playlist-read-private playlist-read-collaborative user-read-recently-played';
@@ -134,18 +135,9 @@ export async function playSong(t, list, all) {
   await source().play(t, list, all); heard = browsing;
 }
 
-// Timed lyrics from lrclib.net
-export function parseLrc(text) {
-  const out = [];
-  for (const row of text.split('\n')) {
-    const stamps = [...row.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
-    const words = row.replace(/\[[^\]]*\]/g, '').trim();
-    for (const s of stamps) out.push({ t: (+s[1] * 60 + +s[2]) * 1000, text: words });
-  }
-  return out.sort((a, b) => a.t - b.t);
-}
+// Lyrics from lrclib.net
 const cache = new Map(); let lrcWait = 0;
-/** Timed lines, [] when the song has none. Throws when the service could not be reached. */
+/** Lines with their times, [] when the song has none. Throws when the service could not be reached. */
 export async function lyricsFor(t) {
   if (t.demo) return t.demo;
   if (cache.has(t.id)) return cache.get(t.id);
@@ -157,14 +149,10 @@ export async function lyricsFor(t) {
     if (!r.ok) throw new Error('lyrics ' + r.status);
     return r.json();
   };
-  const secs = Math.round(t.ms / 1000);
-  let hit = t.sc ? await lyricsOf(t, get) : await get('get', { track_name: t.title, artist_name: t.first, album_name: t.album, duration: secs });
-  if (!t.sc && !hit?.syncedLyrics) {
-    const name = t.title.replace(/\s*[-(\[].*(remaster|feat|with|version|edit).*$/i, '');
-    hit = (await get('search', { track_name: name, artist_name: t.first }) || []).filter(x => x.syncedLyrics && Math.abs(x.duration - secs) <= 3)
-      .sort((a, b) => Math.abs(a.duration - secs) - Math.abs(b.duration - secs))[0];
-  }
-  const lines = hit?.syncedLyrics ? parseLrc(hit.syncedLyrics) : [];
+  if (t.preview) return [];
+  // Spotify gives exact names, so ask for that very song first.
+  const hit = t.sc ? null : await get('get', { track_name: t.title, artist_name: t.first, album_name: t.album, duration: Math.round(t.ms / 1000) });
+  const lines = hit?.syncedLyrics ? parseLrc(hit.syncedLyrics) : await findLyrics(t, get);
   if (cache.size > 100) cache.clear();
   cache.set(t.id, lines);
   return lines;
