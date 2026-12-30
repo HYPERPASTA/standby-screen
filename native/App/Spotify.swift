@@ -141,8 +141,8 @@ enum Lyrics {
     }
     static func parse(_ text: String) -> [Line] {
         text.split(separator: "\n").flatMap { row -> [Line] in
-            let words = String(row).replacing(/\[[^\]]*\]/, with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            return row.matches(of: /\[(\d+):(\d+(?:\.\d+)?)\]/).map { Line(t: (Double($0.1) ?? 0) * 60 + (Double($0.2) ?? 0), text: words) }
+            let words = String(row).replacing(#/\[[^\]]*\]/#, with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return row.matches(of: #/\[(\d+):(\d+(?:\.\d+)?)\]/#).map { Line(t: (Double($0.1) ?? 0) * 60 + (Double($0.2) ?? 0), text: words) }
         }.sorted { $0.t < $1.t }
     }
 }
